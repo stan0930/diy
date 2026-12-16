@@ -109,4 +109,32 @@ uint8_t App_StateSetRunState(AppRunState_t runState);
  */
 uint8_t App_StateSetUiFocus(AppUiFocus_t uiFocus);
 
+/**
+ * @brief KEY1循环切换温度、转速和时长焦点，在同一次持锁期间完成。
+ * @return 1：成功；0：取锁失败。
+ */
+uint8_t App_StateNextFocus(void);
+
+/**
+ * @brief KEY2/KEY3调整当前焦点，读取、加减和写回由同一把锁保护。
+ * @param steps 只接受1、5、-1、-5，分别对应短按和长按的加减步长。
+ * @return 1：完成调整；0：参数错误、取锁失败或超过整数可表示范围。
+ * @note 温度单位为℃，转速rpm，时长秒；转速和时长减到0后保持0。
+ */
+uint8_t App_StateAdjustFocus(int32_t steps);
+
+/**
+ * @brief KEY4短按在空闲和运行之间切换，启动时将目标时长复制到剩余时长。
+ * @return 1：成功；0：取锁失败或当前为暂停、故障状态。
+ * @note 只更新状态，不启动电机、加热或倒计时。
+ */
+uint8_t App_StateToggleRunning(void);
+
+/**
+ * @brief KEY4长按清零目标参数和剩余时长，焦点回温度，非故障时回空闲。
+ * @return 1：成功；0：取锁失败。
+ * @note 保留实时温度、实时转速、UID以及已有故障状态。
+ */
+uint8_t App_StateClearSettings(void);
+
 #endif /* APP_STATE_H */

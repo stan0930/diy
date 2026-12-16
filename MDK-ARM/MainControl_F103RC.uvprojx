@@ -332,7 +332,7 @@
               <MiscControls />
               <Define>USE_HAL_DRIVER,STM32F103xE</Define>
               <Undefine />
-              <IncludePath>../Core/Inc;../Drivers/STM32F1xx_HAL_Driver/Inc;../Drivers/STM32F1xx_HAL_Driver/Inc/Legacy;../Drivers/CMSIS/Device/ST/STM32F1xx/Include;../Drivers/CMSIS/Include;./freertos;./freertos/inc;./freertos/port;./User/App;./User/Int</IncludePath>
+              <IncludePath>../Core/Inc;../Drivers/STM32F1xx_HAL_Driver/Inc;../Drivers/STM32F1xx_HAL_Driver/Inc/Legacy;../Drivers/CMSIS/Device/ST/STM32F1xx/Include;../Drivers/CMSIS/Include;./freertos;./freertos/inc;./freertos/port;./User/App;./User/Int;./User/Menu;./User/Utils</IncludePath>
             </VariousControls>
           </Cads>
           <Aads>
@@ -720,6 +720,81 @@
               <FileName>bsp_device_id.h</FileName>
               <FileType>5</FileType>
               <FilePath>./User/Int/bsp_device_id.h</FilePath>
+            </File>
+            <File>
+              <FileName>bsp_key.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>./User/Int/bsp_key.c</FilePath>
+            </File>
+            <File>
+              <FileName>bsp_key.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>./User/Int/bsp_key.h</FilePath>
+            </File>
+            <File>
+              <FileName>bsp_oled.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>./User/Int/bsp_oled.c</FilePath>
+            </File>
+            <File>
+              <FileName>bsp_oled.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>./User/Int/bsp_oled.h</FilePath>
+            </File>
+          </Files>
+        </Group>
+        <Group>
+          <GroupName>Application/User/Menu</GroupName>
+          <Files>
+            <File>
+              <FileName>menu_key.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>./User/Menu/menu_key.c</FilePath>
+            </File>
+            <File>
+              <FileName>menu_key.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>./User/Menu/menu_key.h</FilePath>
+            </File>
+            <File>
+              <FileName>menu_view.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>./User/Menu/menu_view.c</FilePath>
+            </File>
+            <File>
+              <FileName>menu_view.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>./User/Menu/menu_view.h</FilePath>
+            </File>
+            <File>
+              <FileName>menu_ui.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>./User/Menu/menu_ui.c</FilePath>
+            </File>
+            <File>
+              <FileName>menu_ui.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>./User/Menu/menu_ui.h</FilePath>
+            </File>
+          </Files>
+        </Group>
+        <Group>
+          <GroupName>Application/User/Utils</GroupName>
+          <Files>
+            <File>
+              <FileName>driver_ssd1315.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>./User/Utils/driver_ssd1315.c</FilePath>
+            </File>
+            <File>
+              <FileName>driver_ssd1315.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>./User/Utils/driver_ssd1315.h</FilePath>
+            </File>
+            <File>
+              <FileName>driver_ssd1315_font.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>./User/Utils/driver_ssd1315_font.h</FilePath>
             </File>
           </Files>
         </Group>

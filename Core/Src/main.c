@@ -31,6 +31,7 @@
 /* USER CODE BEGIN Includes */
 #include "app_buzzer.h"
 #include "app_state.h"
+#include "menu_ui.h"
 #include "FreeRTOS.h"
 #include "task.h"
 
@@ -57,7 +58,7 @@
 // 调试时在Keil的Watch窗口查看以下变量
 volatile uint8_t g_appStateInitSuccess = 0U;   // 状态中心初始化结果：1成功、0失败
 volatile uint8_t g_buzzerInitSuccess = 0U;     // 蜂鸣器初始化结果：1成功、0失败
-volatile uint8_t g_buzzerTestTaskCreated = 0U; // 测试任务创建结果：1成功、0失败
+volatile uint8_t g_uiInitSuccess = 0U;         // 人机交互任务创建结果：1成功、0失败
 volatile uint8_t g_schedulerStartFailed = 0U;  // 调度器启动失败标志：1表示失败
 volatile uint32_t g_halErrorCount = 0U;       // HAL错误回调累计次数
 
@@ -71,27 +72,6 @@ void SystemClock_Config(void);
 
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
-/**
- * @brief 上电测试任务，短鸣一次，1秒后长鸣2秒，完成后删除自身。
- * @param argument 任务参数，当前未使用。
- */
-static void BuzzerTestTask(void *argument)
-{
-    (void)argument; // 不使用任务参数，避免编译器提示未使用
-
-    // 1.请求一次60ms短鸣，蜂鸣器任务负责在超时后关闭声音
-    App_BuzzerKeyBeep();
-    // 当前测试任务等待1000ms，等待期间让出CPU，蜂鸣器任务继续执行
-    vTaskDelay(pdMS_TO_TICKS(1000U));
-
-    // 2.开启持续报警，保持2000ms；pdMS_TO_TICKS将毫秒转换为系统tick
-    App_BuzzerSetAlarm(1U);
-    vTaskDelay(pdMS_TO_TICKS(2000U));
-
-    // 3.清除报警，蜂鸣器任务收到通知后静音
-    App_BuzzerSetAlarm(0U);
-    vTaskDelete(NULL); // 4.NULL表示删除当前任务，此测试只执行一次
-}
 /* USER CODE END 0 */
 
 /**
@@ -141,26 +121,13 @@ int main(void)
   g_appStateInitSuccess = App_StateInit();
   // 1.初始化蜂鸣器，内部创建控制任务；此时调度器尚未启动
   g_buzzerInitSuccess = App_BuzzerInit();
-  // 2.初始化成功才创建上电测试任务，失败时保留结果供调试查看
-  if (g_buzzerInitSuccess == 1U)
+  // 2.状态中心成功后创建KEY1~KEY4扫描及显示任务，由真实按键触发短鸣
+  if (g_appStateInitSuccess == 1U)
   {
-    // xTaskCreate允许在调度器启动前调用，任务将在调度器启动后开始执行
-    if (xTaskCreate(BuzzerTestTask,          // 测试任务函数
-                    "BuzzerTest",          // 调试时显示的任务名称
-                    256U,                  // 任务栈256字，即1024字节
-                    NULL,                  // 不传入任务参数
-                    tskIDLE_PRIORITY + 1U,  // 测试任务优先级为1
-                    NULL) == pdPASS)       // 不需要保存任务句柄；pdPASS表示创建成功
-    {
-      g_buzzerTestTaskCreated = 1U;
-    }
-    else
-    {
-      g_buzzerTestTaskCreated = 0U;
-    }
+    g_uiInitSuccess = Menu_UiInit();
   }
 
-  // 3.启动FreeRTOS调度器，此后按优先级执行蜂鸣器任务和测试任务
+  // 3.启动FreeRTOS，蜂鸣器、按键和显示任务按优先级运行
   vTaskStartScheduler();
   // 4.正常启动不会执行到这里；若启动返回，记录启动失败标志
   g_schedulerStartFailed = 1U;

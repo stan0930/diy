@@ -243,3 +243,153 @@ uint8_t App_StateSetUiFocus(AppUiFocus_t uiFocus)
     (void)xSemaphoreGive(s_stateMutex); // 4.释放状态锁
     return 1U;
 }
+
+/** @brief 切换设置焦点，返回1成功、0失败。 */
+uint8_t App_StateNextFocus(void)
+{
+    if (App_StateLock() == 0U)
+    {
+        return 0U;
+    }
+
+    // 1.按温度、转速、时长的顺序循环，不向外暴露共享结构体
+    switch (s_appState.uiFocus)
+    {
+        case APP_UI_FOCUS_TEMPERATURE:
+            s_appState.uiFocus = APP_UI_FOCUS_SPEED;
+            break;
+        case APP_UI_FOCUS_SPEED:
+            s_appState.uiFocus = APP_UI_FOCUS_DURATION;
+            break;
+        default:
+            s_appState.uiFocus = APP_UI_FOCUS_TEMPERATURE;
+            break;
+    }
+
+    (void)xSemaphoreGive(s_stateMutex); // 2.释放状态锁
+    return 1U;
+}
+
+/** @brief 按焦点原子调整设置，steps为正表示增加，为负表示减少。 */
+uint8_t App_StateAdjustFocus(int32_t steps)
+{
+    int64_t nextValue;
+    uint8_t success = 1U;
+
+    // 1.仅允许本次交互约定的步长，避免乘法溢出或错误调用
+    if ((steps != 1) && (steps != 5) && (steps != -1) && (steps != -5))
+    {
+        return 0U;
+    }
+    if (App_StateLock() == 0U)
+    {
+        return 0U;
+    }
+
+    // 2.先用64位计算，避免32位整数在极值处回绕，不设置额外业务上限
+    switch (s_appState.uiFocus)
+    {
+        case APP_UI_FOCUS_TEMPERATURE:
+            nextValue = (int64_t)s_appState.targetTemperatureCentiC + (int64_t)steps * 100;
+            if ((nextValue < INT32_MIN) || (nextValue > INT32_MAX))
+            {
+                success = 0U;
+            }
+            else
+            {
+                s_appState.targetTemperatureCentiC = (int32_t)nextValue;
+            }
+            break;
+
+        case APP_UI_FOCUS_SPEED:
+            nextValue = (int64_t)s_appState.targetSpeedRpm + steps;
+            if (nextValue < 0)
+            {
+                nextValue = 0; // 转速减到0后保持0
+            }
+            if (nextValue > UINT32_MAX)
+            {
+                success = 0U;
+            }
+            else
+            {
+                s_appState.targetSpeedRpm = (uint32_t)nextValue;
+            }
+            break;
+
+        case APP_UI_FOCUS_DURATION:
+            nextValue = (int64_t)s_appState.targetDurationSeconds + steps;
+            if (nextValue < 0)
+            {
+                nextValue = 0; // 时长减到0后保持0
+            }
+            if (nextValue > UINT32_MAX)
+            {
+                success = 0U;
+            }
+            else
+            {
+                s_appState.targetDurationSeconds = (uint32_t)nextValue;
+            }
+            break;
+
+        default:
+            success = 0U;
+            break;
+    }
+
+    (void)xSemaphoreGive(s_stateMutex); // 3.完成写回后释放锁
+    return success;
+}
+
+/** @brief 切换空闲/运行，故障和暂停状态不响应此操作。 */
+uint8_t App_StateToggleRunning(void)
+{
+    uint8_t success = 1U;
+
+    if (App_StateLock() == 0U)
+    {
+        return 0U;
+    }
+
+    // 同一次持锁更新运行状态和初始剩余时长，其他任务不会读到一半结果
+    if (s_appState.runState == APP_RUN_IDLE)
+    {
+        s_appState.remainingSeconds = s_appState.targetDurationSeconds;
+        s_appState.runState = APP_RUN_RUNNING;
+    }
+    else if (s_appState.runState == APP_RUN_RUNNING)
+    {
+        s_appState.runState = APP_RUN_IDLE;
+    }
+    else
+    {
+        success = 0U;
+    }
+
+    (void)xSemaphoreGive(s_stateMutex);
+    return success;
+}
+
+/** @brief 清空用户设置，保留实时测量、UID和故障状态。 */
+uint8_t App_StateClearSettings(void)
+{
+    if (App_StateLock() == 0U)
+    {
+        return 0U;
+    }
+
+    // 1.只清除设置值和剩余时长，实时测量由采集任务继续维护
+    s_appState.targetTemperatureCentiC = 0;
+    s_appState.targetSpeedRpm = 0U;
+    s_appState.targetDurationSeconds = 0U;
+    s_appState.remainingSeconds = 0U;
+    s_appState.uiFocus = APP_UI_FOCUS_TEMPERATURE;
+    if (s_appState.runState != APP_RUN_FAULT)
+    {
+        s_appState.runState = APP_RUN_IDLE;
+    }
+
+    (void)xSemaphoreGive(s_stateMutex); // 2.全部完成后释放状态锁
+    return 1U;
+}
