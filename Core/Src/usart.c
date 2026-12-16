@@ -21,6 +21,24 @@
 #include "usart.h"
 
 /* USER CODE BEGIN 0 */
+#include <stdio.h>
+
+#define DEBUG_UART_TIMEOUT_MS 10U // 单个字符发送最多等待10ms
+
+#if defined(__CC_ARM) && !defined(__MICROLIB)
+// ARMCC5标准库默认使用调试器半主机输出，关闭后改用下面的串口接口
+#pragma import(__use_no_semihosting)
+
+// 标准库通过FILE对象区分输入输出流，本工程输出统一走USART1
+struct __FILE
+{
+    int handle;
+};
+
+FILE __stdout;
+FILE __stderr;
+FILE __stdin;
+#endif
 
 /* USER CODE END 0 */
 
@@ -280,6 +298,69 @@ void HAL_UART_MspDeInit(UART_HandleTypeDef* uartHandle)
 }
 
 /* USER CODE BEGIN 1 */
+/**
+ * @brief 重定向标准输出，printf会调用本函数逐个发送字符。
+ * @param character 待输出的字符。
+ * @param stream 标准库传入的文件流，本工程统一使用USART1。
+ * @return 成功返回发送的字符；失败返回EOF，遵循C标准库的接口约定。
+ * @note 先调用MX_USART1_UART_Init。可在调度器启动前使用，不调用FreeRTOS接口。
+ *       只供主程序或任务使用，多任务同时打印时可能出现字符交错。
+ */
+int fputc(int character, FILE *stream)
+{
+    uint8_t transmitByte = (uint8_t)character;
+    HAL_StatusTypeDef transmitResult;
+
+    (void)stream; // USART1同时承接stdout和stderr的输出
+
+    // 1.IPSR非0表示处于中断中，中断中禁止执行阻塞式串口发送
+    // 关闭中断时HAL超时计时无法正常推进，因此也不进行打印
+    if ((__get_IPSR() != 0U) || (__get_PRIMASK() != 0U) ||
+        (__get_BASEPRI() != 0U))
+    {
+        return EOF;
+    }
+
+    // 2.确认串口已经初始化；刚上电时huart1的Instance尚未指向USART1
+    if ((huart1.Instance != USART1) ||
+        (HAL_UART_GetState(&huart1) == HAL_UART_STATE_RESET))
+    {
+        return EOF;
+    }
+
+    // 3.通过USART1发送一个字符，PA9为TX，需要接串口转换器的RX并共地
+    transmitResult = HAL_UART_Transmit(&huart1,               // USART1的HAL句柄
+                                       &transmitByte,        // 待发送字符的地址
+                                       1U,                   // 每次发送1个字节
+                                       DEBUG_UART_TIMEOUT_MS);// 超时时间，单位ms
+    if (transmitResult != HAL_OK)
+    {
+        return EOF; // 串口忙、发送超时或硬件状态异常时向标准库报告失败
+    }
+
+    return transmitByte; // fputc成功必须返回字符值，字符0也属于成功
+}
+
+#if defined(__CC_ARM) && !defined(__MICROLIB)
+/**
+ * @brief 替代标准库的半主机程序退出接口。
+ * @param exitCode 标准库传入的退出码，嵌入式主程序不使用该参数。
+ */
+void _sys_exit(int exitCode)
+{
+    (void)exitCode;
+}
+
+/**
+ * @brief 将标准库的底层终端字符输出也转发到USART1。
+ * @param character 待发送的字符。
+ */
+void _ttywrch(int character)
+{
+    (void)fputc(character, &__stdout);
+}
+#endif
+
 
 /* USER CODE END 1 */
 

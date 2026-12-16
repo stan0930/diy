@@ -686,6 +686,16 @@
               <FileType>5</FileType>
               <FilePath>./User/App/app_buzzer.h</FilePath>
             </File>
+            <File>
+              <FileName>app_state.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>./User/App/app_state.c</FilePath>
+            </File>
+            <File>
+              <FileName>app_state.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>./User/App/app_state.h</FilePath>
+            </File>
           </Files>
         </Group>
         <Group>
@@ -700,6 +710,16 @@
               <FileName>bsp_buzzer.h</FileName>
               <FileType>5</FileType>
               <FilePath>./User/Int/bsp_buzzer.h</FilePath>
+            </File>
+            <File>
+              <FileName>bsp_device_id.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>./User/Int/bsp_device_id.c</FilePath>
+            </File>
+            <File>
+              <FileName>bsp_device_id.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>./User/Int/bsp_device_id.h</FilePath>
             </File>
           </Files>
         </Group>

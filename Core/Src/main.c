@@ -30,6 +30,7 @@
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 #include "app_buzzer.h"
+#include "app_state.h"
 #include "FreeRTOS.h"
 #include "task.h"
 
@@ -54,6 +55,7 @@
 
 /* USER CODE BEGIN PV */
 // 调试时在Keil的Watch窗口查看以下变量
+volatile uint8_t g_appStateInitSuccess = 0U;   // 状态中心初始化结果：1成功、0失败
 volatile uint8_t g_buzzerInitSuccess = 0U;     // 蜂鸣器初始化结果：1成功、0失败
 volatile uint8_t g_buzzerTestTaskCreated = 0U; // 测试任务创建结果：1成功、0失败
 volatile uint8_t g_schedulerStartFailed = 0U;  // 调度器启动失败标志：1表示失败
@@ -135,6 +137,8 @@ int main(void)
   MX_USART2_UART_Init();
   MX_USART3_UART_Init();
   /* USER CODE BEGIN 2 */
+  // 创建业务任务前先初始化唯一状态中心，此时只创建互斥锁，不执行阻塞等待
+  g_appStateInitSuccess = App_StateInit();
   // 1.初始化蜂鸣器，内部创建控制任务；此时调度器尚未启动
   g_buzzerInitSuccess = App_BuzzerInit();
   // 2.初始化成功才创建上电测试任务，失败时保留结果供调试查看
