@@ -1,0 +1,11 @@
+{
+    "cmake.sourceDirectory": "C:/Users/stan0930/Desktop/diy/MDK-ARM/freertos/inc",
+    "C_Cpp.default.compileCommands": [],
+    "C_Cpp.default.configurationProvider": "",
+    "C_Cpp.default.browse.path": [
+        "${workspaceFolder}/Core",
+        "${workspaceFolder}/Drivers",
+        "${workspaceFolder}/MDK-ARM/User",
+        "${workspaceFolder}/MDK-ARM/freertos"
+    ]
+}

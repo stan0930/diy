@@ -1,0 +1,34 @@
+{
+    "configurations": [
+        {
+            "name": "STM32F103RC - Keil ARMCC 5",
+            "compilerPath": "",
+            "intelliSenseMode": "windows-msvc-arm",
+            "cStandard": "c99",
+            "cppStandard": "c++11",
+            "defines": [
+                "USE_HAL_DRIVER",
+                "STM32F103xE",
+                "__CC_ARM=1",
+                "__ARMCC_VERSION=5060960",
+                "__TARGET_ARCH_ARM=0",
+                "__TARGET_ARCH_THUMB=4",
+                "__thumb=1"
+            ],
+            "includePath": [
+                "${workspaceFolder}/Core/Inc",
+                "${workspaceFolder}/Drivers/STM32F1xx_HAL_Driver/Inc",
+                "${workspaceFolder}/Drivers/STM32F1xx_HAL_Driver/Inc/Legacy",
+                "${workspaceFolder}/Drivers/CMSIS/Device/ST/STM32F1xx/Include",
+                "${workspaceFolder}/Drivers/CMSIS/Include",
+                "${workspaceFolder}/MDK-ARM/freertos",
+                "${workspaceFolder}/MDK-ARM/freertos/inc",
+                "${workspaceFolder}/MDK-ARM/freertos/port",
+                "${workspaceFolder}/MDK-ARM/User/App",
+                "${workspaceFolder}/MDK-ARM/User/Int",
+                "E:/Keil5/ARM/ARMCC/include"
+            ]
+        }
+    ],
+    "version": 4
+}
