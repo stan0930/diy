@@ -332,7 +332,7 @@
               <MiscControls />
               <Define>USE_HAL_DRIVER,STM32F103xE</Define>
               <Undefine />
-              <IncludePath>../Core/Inc;../Drivers/STM32F1xx_HAL_Driver/Inc;../Drivers/STM32F1xx_HAL_Driver/Inc/Legacy;../Drivers/CMSIS/Device/ST/STM32F1xx/Include;../Drivers/CMSIS/Include;./freertos;./freertos/inc;./freertos/port;./User/App;./User/Int;./User/Menu;./User/Utils</IncludePath>
+              <IncludePath>../Core/Inc;../Drivers/STM32F1xx_HAL_Driver/Inc;../Drivers/STM32F1xx_HAL_Driver/Inc/Legacy;../Drivers/CMSIS/Device/ST/STM32F1xx/Include;../Drivers/CMSIS/Include;./freertos;./freertos/inc;./freertos/port;./User/App;./User/Int;./User/Utils</IncludePath>
             </VariousControls>
           </Cads>
           <Aads>
@@ -696,6 +696,37 @@
               <FileType>5</FileType>
               <FilePath>./User/App/app_state.h</FilePath>
             </File>
+
+            <File>
+              <FileName>app_key.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>./User/App/app_key.c</FilePath>
+            </File>
+            <File>
+              <FileName>app_key.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>./User/App/app_key.h</FilePath>
+            </File>
+            <File>
+              <FileName>app_view.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>./User/App/app_view.c</FilePath>
+            </File>
+            <File>
+              <FileName>app_view.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>./User/App/app_view.h</FilePath>
+            </File>
+            <File>
+              <FileName>app_ui.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>./User/App/app_ui.c</FilePath>
+            </File>
+            <File>
+              <FileName>app_ui.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>./User/App/app_ui.h</FilePath>
+            </File>
           </Files>
         </Group>
         <Group>
@@ -740,41 +771,6 @@
               <FileName>bsp_oled.h</FileName>
               <FileType>5</FileType>
               <FilePath>./User/Int/bsp_oled.h</FilePath>
-            </File>
-          </Files>
-        </Group>
-        <Group>
-          <GroupName>Application/User/Menu</GroupName>
-          <Files>
-            <File>
-              <FileName>menu_key.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>./User/Menu/menu_key.c</FilePath>
-            </File>
-            <File>
-              <FileName>menu_key.h</FileName>
-              <FileType>5</FileType>
-              <FilePath>./User/Menu/menu_key.h</FilePath>
-            </File>
-            <File>
-              <FileName>menu_view.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>./User/Menu/menu_view.c</FilePath>
-            </File>
-            <File>
-              <FileName>menu_view.h</FileName>
-              <FileType>5</FileType>
-              <FilePath>./User/Menu/menu_view.h</FilePath>
-            </File>
-            <File>
-              <FileName>menu_ui.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>./User/Menu/menu_ui.c</FilePath>
-            </File>
-            <File>
-              <FileName>menu_ui.h</FileName>
-              <FileType>5</FileType>
-              <FilePath>./User/Menu/menu_ui.h</FilePath>
             </File>
           </Files>
         </Group>

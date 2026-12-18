@@ -1,5 +1,5 @@
-#ifndef MENU_UI_H
-#define MENU_UI_H
+#ifndef APP_UI_H
+#define APP_UI_H
 
 #include <stdint.h>
 
@@ -8,6 +8,6 @@
  * @note 在App_StateInit、App_BuzzerInit及GPIO/I2C/USART初始化后，
  *       vTaskStartScheduler之前调用；内部只创建任务，不执行阻塞式取锁。
  */
-uint8_t Menu_UiInit(void);
+uint8_t App_UiInit(void);
 
-#endif /* MENU_UI_H */
+#endif /* APP_UI_H */

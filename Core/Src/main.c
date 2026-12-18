@@ -31,7 +31,7 @@
 /* USER CODE BEGIN Includes */
 #include "app_buzzer.h"
 #include "app_state.h"
-#include "menu_ui.h"
+#include "app_ui.h"
 #include "FreeRTOS.h"
 #include "task.h"
 
@@ -124,7 +124,7 @@ int main(void)
   // 2.状态中心成功后创建KEY1~KEY4扫描及显示任务，由真实按键触发短鸣
   if (g_appStateInitSuccess == 1U)
   {
-    g_uiInitSuccess = Menu_UiInit();
+    g_uiInitSuccess = App_UiInit();
   }
 
   // 3.启动FreeRTOS，蜂鸣器、按键和显示任务按优先级运行

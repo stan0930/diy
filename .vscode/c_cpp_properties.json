@@ -26,7 +26,6 @@
                 "${workspaceFolder}/MDK-ARM/freertos/port",
                 "${workspaceFolder}/MDK-ARM/User/App",
                 "${workspaceFolder}/MDK-ARM/User/Int",
-                "${workspaceFolder}/MDK-ARM/User/Menu",
                 "${workspaceFolder}/MDK-ARM/User/Utils",
                 "E:/Keil5/ARM/ARMCC/include"
             ]
