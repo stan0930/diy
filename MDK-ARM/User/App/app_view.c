@@ -74,6 +74,14 @@ uint8_t App_ViewBuild(const AppState_t *state,
     // 2.每个参数的目标和实际值放同一行，列宽固定8字符
     App_ViewNumber(target, state->targetTemperatureCentiC, 2U);
     App_ViewNumber(actual, state->actualTemperatureCentiC, 2U);
+    if (state->adc.online == 0U)
+    {
+        (void)strcpy(actual, "NO DATA");
+    }
+    else if (state->adc.liquidStatus != APP_NTC_VALID)
+    {
+        (void)strcpy(actual, App_AdcNtcStatusName(state->adc.liquidStatus));
+    }
     (void)snprintf(lines[2], APP_VIEW_COLUMNS + 1U, " T %8s %8s", target, actual);
     App_ViewNumber(target, state->targetSpeedRpm, 0U);
     App_ViewNumber(actual, state->actualSpeedRpm, 0U);
@@ -88,9 +96,26 @@ uint8_t App_ViewBuild(const AppState_t *state,
         lines[2U + (uint8_t)state->uiFocus][0] = '>';
     }
 
-    // 3.T为温度℃，R为转速rpm，S为秒；时间右列显示LEFT剩余时长
+    // 3.日历只有在线且校准后显示；未校时和离线明确标记，不显示假时间
+    if (state->rtcOnline == 0U)
+    {
+        (void)strcpy(lines[5], "RTC:OFFLINE");
+    }
+    else if (state->rtcTimeValid == 0U)
+    {
+        (void)strcpy(lines[5], "RTC:SET TIME");
+    }
+    else
+    {
+        (void)snprintf(lines[5], APP_VIEW_COLUMNS + 1U,
+                       "%04u-%02u-%02u %02u:%02u:%02u",
+                       (unsigned int)state->dateTime.year, (unsigned int)state->dateTime.month,
+                       (unsigned int)state->dateTime.day, (unsigned int)state->dateTime.hour,
+                       (unsigned int)state->dateTime.minute, (unsigned int)state->dateTime.second);
+    }
+    // 4.T为温度℃，R为转速rpm，S为秒；时间右列显示LEFT剩余时长
     (void)strcpy(lines[6], "T:C R:RPM S:SET/LEFT");
-    // 4.三段UID折合为固定短编号，仅用于界面辨认，不代替完整唯一标识
+    // 5.三段UID折合为固定短编号，仅用于界面辨认，不代替完整唯一标识
     shortId = state->deviceId[0] ^ state->deviceId[1] ^ state->deviceId[2];
     (void)snprintf(lines[7], APP_VIEW_COLUMNS + 1U, "ID:%08lX", (unsigned long)shortId);
     return 1U;

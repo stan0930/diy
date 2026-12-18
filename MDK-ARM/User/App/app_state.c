@@ -96,6 +96,77 @@ uint8_t App_StateGetSnapshot(AppState_t *snapshot)
     return 1U;
 }
 
+/** @brief 在同一次持锁期间恢复目标设置，返回1成功、0失败。 */
+uint8_t App_StateRestoreTargets(int32_t temperatureCentiC, uint32_t speedRpm,
+                                uint32_t durationSeconds)
+{
+    if (App_StateLock() == 0U)
+    {
+        return 0U;
+    }
+    s_appState.targetTemperatureCentiC = temperatureCentiC;
+    s_appState.targetSpeedRpm = speedRpm;
+    s_appState.targetDurationSeconds = durationSeconds;
+    (void)xSemaphoreGive(s_stateMutex);
+    return 1U;
+}
+
+/** @brief 发布RTC采样，和其他状态共用状态中心互斥量，不在持锁期间访问I2C。 */
+uint8_t App_StatePublishRtc(const Ds3231mDateTime_t *time, uint8_t online, uint8_t valid)
+{
+    if ((online > 1U) || (valid > 1U) || ((online == 0U) && (valid != 0U)))
+    {
+        return 0U;
+    }
+    if ((online != 0U) && (DS3231M_ValidateTime(time) == 0U))
+    {
+        return 0U;
+    }
+    if (App_StateLock() == 0U)
+    {
+        return 0U;
+    }
+    if (online != 0U)
+    {
+        s_appState.dateTime = *time;
+    }
+    s_appState.rtcOnline = online;
+    s_appState.rtcTimeValid = valid;
+    (void)xSemaphoreGive(s_stateMutex);
+    return 1U;
+}
+
+/** @brief 同一把状态锁内更新原始值、测量状态和有效液温，不在持锁时做计算。 */
+uint8_t App_StatePublishAdc(const AppAdcMeasurements_t *measurements)
+{
+    uint8_t channel;
+
+    if ((measurements == NULL) || (measurements->online > 1U) ||
+        ((unsigned int)measurements->boardStatus > APP_NTC_INVALID) ||
+        ((unsigned int)measurements->liquidStatus > APP_NTC_INVALID))
+    {
+        return 0U;
+    }
+    for (channel = 0U; channel < APP_ADC_CHANNEL_COUNT; channel++)
+    {
+        if (measurements->raw[channel] > 4095U)
+        {
+            return 0U;
+        }
+    }
+    if (App_StateLock() == 0U)
+    {
+        return 0U;
+    }
+    s_appState.adc = *measurements;
+    if ((measurements->online != 0U) && (measurements->liquidStatus == APP_NTC_VALID))
+    {
+        s_appState.actualTemperatureCentiC = measurements->liquidTemperatureCentiC;
+    }
+    (void)xSemaphoreGive(s_stateMutex);
+    return 1U;
+}
+
 /**
  * @brief 更新目标温度，持锁期间只修改该字段，避免覆盖其他任务的数据。
  * @param temperatureCentiC 温度，单位0.01℃。

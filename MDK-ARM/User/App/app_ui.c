@@ -2,6 +2,7 @@
 #include "app_key.h"
 #include "app_view.h"
 #include "app_state.h"
+#include "app_preferences.h"
 #include "app_buzzer.h"
 #include "bsp_key.h"
 #include "bsp_oled.h"
@@ -60,16 +61,23 @@ static void App_UiKeyTask(void *argument)
 {
     AppKeyTracker_t keys[BSP_KEY_COUNT];
     AppKeyEvent_t event;
-    TickType_t lastWakeTick = xTaskGetTickCount();
+    TickType_t lastWakeTick;
     uint8_t keyIndex;
 
     (void)argument;
+    // 上电先恢复偏好设置，再接受按键，防止EEPROM旧设置覆盖用户刚输入的新值
+    while (App_PreferencesIsReady() == 0U)
+    {
+        vTaskDelay(pdMS_TO_TICKS(10U));
+    }
     // 1.KEY2和KEY3允许长按重复，KEY1和KEY4长按只生成一次事件
     for (keyIndex = 0U; keyIndex < BSP_KEY_COUNT; keyIndex++)
     {
         (void)App_KeyTrackerInit(&keys[keyIndex],
                                  (keyIndex == 1U) || (keyIndex == 2U));
     }
+    // 恢复等待可能耗时数百毫秒，从此刻建立扫描节拍，避免补跑过期扫描
+    lastWakeTick = xTaskGetTickCount();
 
     for (;;)
     {
@@ -93,10 +101,11 @@ static void App_UiKeyTask(void *argument)
 
 /**
  * @brief 在串口输出同一份显示快照，含完整UID。
- * @param state 当前快照，oledOnline表示屏幕状态。
+ * @param state 当前快照，clockText为同一快照生成的时钟文字，oledOnline表示屏幕状态。
  * @return 1：输出成功；0：串口输出失败。
  */
 static uint8_t App_UiPrint(const AppState_t *state,
+                           const char *clockText,
                            uint8_t oledOnline)
 {
     // 串口始终输出完整数值，不跟随OLED闪烁，不因屏幕列宽而截断
@@ -111,6 +120,22 @@ static uint8_t App_UiPrint(const AppState_t *state,
                 (unsigned long)state->targetDurationSeconds, (unsigned long)state->remainingSeconds,
                 (unsigned long)state->deviceId[0], (unsigned long)state->deviceId[1],
                 (unsigned long)state->deviceId[2], oledOnline ? "ONLINE" : "OFFLINE") < 0)
+    {
+        return 0U;
+    }
+    if (printf("[RTC] %s\r\n", clockText) < 0)
+    {
+        return 0U;
+    }
+    // 原始值顺序与ADC Rank一致，参数未确认时显示状态而非伪造温度
+    if (printf("[ADC] ONLINE:%u RAW I:%u BOARD:%u LIQUID:%u VIN:%u | BOARD:%s %ld LIQUID:%s %ld (0.01C)\r\n",
+                (unsigned int)state->adc.online,
+                (unsigned int)state->adc.raw[APP_ADC_HEAT_CURRENT],
+                (unsigned int)state->adc.raw[APP_ADC_BOARD_NTC],
+                (unsigned int)state->adc.raw[APP_ADC_LIQUID_NTC],
+                (unsigned int)state->adc.raw[APP_ADC_SUPPLY],
+                App_AdcNtcStatusName(state->adc.boardStatus), (long)state->adc.boardTemperatureCentiC,
+                App_AdcNtcStatusName(state->adc.liquidStatus), (long)state->adc.liquidTemperatureCentiC) < 0)
     {
         return 0U;
     }
@@ -129,7 +154,21 @@ static uint8_t App_UiStateChanged(const AppState_t *current, const AppState_t *p
            (current->runState != previous->runState) || (current->uiFocus != previous->uiFocus) ||
            (current->deviceId[0] != previous->deviceId[0]) ||
            (current->deviceId[1] != previous->deviceId[1]) ||
-           (current->deviceId[2] != previous->deviceId[2]);
+           (current->deviceId[2] != previous->deviceId[2]) ||
+           (current->rtcOnline != previous->rtcOnline) ||
+           (current->rtcTimeValid != previous->rtcTimeValid) ||
+           (current->dateTime.year != previous->dateTime.year) ||
+           (current->dateTime.month != previous->dateTime.month) ||
+           (current->dateTime.day != previous->dateTime.day) ||
+           (current->dateTime.hour != previous->dateTime.hour) ||
+           (current->dateTime.minute != previous->dateTime.minute) ||
+           (current->dateTime.second != previous->dateTime.second) ||
+           (current->adc.online != previous->adc.online) ||
+           (current->adc.boardStatus != previous->adc.boardStatus) ||
+           (current->adc.liquidStatus != previous->adc.liquidStatus) ||
+           (current->adc.boardTemperatureCentiC != previous->adc.boardTemperatureCentiC) ||
+           (current->adc.liquidTemperatureCentiC != previous->adc.liquidTemperatureCentiC) ||
+           (memcmp(current->adc.raw, previous->adc.raw, sizeof(current->adc.raw)) != 0);
 }
 
 /** @brief 每50ms检查画面，仅刷新变化行，目标值按系统tick每500ms交替显示和隐藏。 */
@@ -151,6 +190,11 @@ static void App_UiDisplayTask(void *argument)
     TickType_t now;
 
     (void)argument;
+    // 与按键任务使用同一恢复门槛，第一次显示的就是恢复后的状态
+    while (App_PreferencesIsReady() == 0U)
+    {
+        vTaskDelay(pdMS_TO_TICKS(10U));
+    }
     for (;;)
     {
         // 1.取快照后立即释放状态锁，OLED/I2C/printf都在状态锁外执行
@@ -202,7 +246,7 @@ static void App_UiDisplayTask(void *argument)
             // 4.只有状态或连接状态变化才打印，500ms的闪烁不会导致串口刷屏
             if (((consoleValid == 0U) || (previousOnline != oledOnline) ||
                  (App_UiStateChanged(&snapshot, &consoleSnapshot) != 0U)) &&
-                (App_UiPrint(&snapshot, oledOnline) == 1U))
+                (App_UiPrint(&snapshot, lines[5], oledOnline) == 1U))
             {
                 consoleSnapshot = snapshot;
                 previousOnline = oledOnline;

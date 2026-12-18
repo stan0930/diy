@@ -32,6 +32,10 @@
 #include "app_buzzer.h"
 #include "app_state.h"
 #include "app_ui.h"
+#include "bsp_i2c2.h"
+#include "app_preferences.h"
+#include "app_rtc.h"
+#include "app_adc.h"
 #include "FreeRTOS.h"
 #include "task.h"
 
@@ -59,6 +63,10 @@
 volatile uint8_t g_appStateInitSuccess = 0U;   // 状态中心初始化结果：1成功、0失败
 volatile uint8_t g_buzzerInitSuccess = 0U;     // 蜂鸣器初始化结果：1成功、0失败
 volatile uint8_t g_uiInitSuccess = 0U;         // 人机交互任务创建结果：1成功、0失败
+volatile uint8_t g_i2c2InitSuccess = 0U;       // I2C2共用互斥量创建结果：1成功、0失败
+volatile uint8_t g_preferencesInitSuccess = 0U; // 偏好设置任务创建结果：1成功、0失败
+volatile uint8_t g_rtcInitSuccess = 0U;       // RTC任务创建结果：1成功、0失败
+volatile uint8_t g_adcInitSuccess = 0U;       // ADC任务创建结果：1成功、0失败
 volatile uint8_t g_schedulerStartFailed = 0U;  // 调度器启动失败标志：1表示失败
 volatile uint32_t g_halErrorCount = 0U;       // HAL错误回调累计次数
 
@@ -117,14 +125,30 @@ int main(void)
   MX_USART2_UART_Init();
   MX_USART3_UART_Init();
   /* USER CODE BEGIN 2 */
+  // I2C2外设已初始化，启动调度器前创建EEPROM和RTC共用的总线互斥量
+  g_i2c2InitSuccess = BSP_I2c2Init();
   // 创建业务任务前先初始化唯一状态中心，此时只创建互斥锁，不执行阻塞等待
   g_appStateInitSuccess = App_StateInit();
-  // 1.初始化蜂鸣器，内部创建控制任务；此时调度器尚未启动
-  g_buzzerInitSuccess = App_BuzzerInit();
-  // 2.状态中心成功后创建KEY1~KEY4扫描及显示任务，由真实按键触发短鸣
+  // ADC任务启动后执行校准和四通道扫描，采样结果统一发布到状态中心
   if (g_appStateInitSuccess == 1U)
   {
-    g_uiInitSuccess = App_UiInit();
+    g_adcInitSuccess = App_AdcInit();
+  }
+  // RTC与偏好设置任务共用I2C2锁，任务启动后才进行芯片访问
+  if ((g_i2c2InitSuccess == 1U) && (g_appStateInitSuccess == 1U))
+  {
+    g_rtcInitSuccess = App_RtcInit();
+  }
+  // 1.初始化蜂鸣器，内部创建控制任务；此时调度器尚未启动
+  g_buzzerInitSuccess = App_BuzzerInit();
+  // 2.先创建持久化任务，上电恢复在调度器启动后进行，按键和显示等待其完成
+  if (g_appStateInitSuccess == 1U)
+  {
+    g_preferencesInitSuccess = App_PreferencesInit();
+    if (g_preferencesInitSuccess == 1U)
+    {
+      g_uiInitSuccess = App_UiInit();
+    }
   }
 
   // 3.启动FreeRTOS，蜂鸣器、按键和显示任务按优先级运行
@@ -191,6 +215,14 @@ void SystemClock_Config(void)
 }
 
 /* USER CODE BEGIN 4 */
+/** @brief GPIO中断回调，PC12只投递RTC通知，不在中断中访问I2C。 */
+void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin)
+{
+  if (GPIO_Pin == DS_INT_Pin)
+  {
+    App_RtcSecondFromISR();
+  }
+}
 
 /* USER CODE END 4 */
 

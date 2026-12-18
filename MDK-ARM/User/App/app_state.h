@@ -2,6 +2,19 @@
 #define APP_STATE_H
 
 #include <stdint.h>
+#include "drv_ds3231m.h"
+#include "app_adc.h"
+
+// ADC任务发布的一组测量，包含原始值和独立有效性，未确认参数时温度数值不可用
+typedef struct
+{
+    uint16_t raw[APP_ADC_CHANNEL_COUNT]; // 电流、板温、液温、电源，单位ADC码0~4095
+    int32_t boardTemperatureCentiC;     // 加热板温度，只有boardStatus为VALID时有效
+    int32_t liquidTemperatureCentiC;    // 水温，只有liquidStatus为VALID时有效
+    AppNtcStatus_t boardStatus;
+    AppNtcStatus_t liquidStatus;
+    uint8_t online;                     // 1完成有效采样，0采样失败或尚未采样
+} AppAdcMeasurements_t;
 
 // 系统运行状态，由后续的业务控制模块决定何时切换
 typedef enum
@@ -32,6 +45,10 @@ typedef struct
     AppRunState_t runState;          // 系统运行状态
     AppUiFocus_t uiFocus;            // 当前选中的UI设置项
     uint32_t deviceId[3];            // 芯片96位UID，初始化后只读
+    Ds3231mDateTime_t dateTime;      // DS3231M日历，只有rtcTimeValid为1时可作为当前时间
+    uint8_t rtcOnline;               // 1：最近一次时间读取成功；0：通信或日期编码异常
+    uint8_t rtcTimeValid;            // 1：时间已校准且可信；0：曾停振、掉线或校时失败
+    AppAdcMeasurements_t adc;        // ADC快照；actualTemperatureCentiC对应有效液温
 } AppState_t;
 
 /**
@@ -136,5 +153,23 @@ uint8_t App_StateToggleRunning(void);
  * @note 保留实时温度、实时转速、UID以及已有故障状态。
  */
 uint8_t App_StateClearSettings(void);
+
+/**
+ * @brief 上电恢复三个目标设置，一次持锁全部写入，1成功、0失败。
+ * @note 由持久化任务在开放UI前调用，单位依次为0.01℃、rpm、秒。
+ *       保留运行状态、实时值、剩余时长、焦点和UID，上电不会自动运行。
+ */
+uint8_t App_StateRestoreTargets(int32_t temperatureCentiC, uint32_t speedRpm,
+                                uint32_t durationSeconds);
+
+/**
+ * @brief RTC任务原子发布日期、在线状态和有效标志，返回1成功、0失败。
+ * @param time 在线时为有效日历地址；离线时可为NULL并保留上次日期供诊断。
+ * @param online 1在线、0离线；valid为1表示已校准，离线时valid必须为0。
+ */
+uint8_t App_StatePublishRtc(const Ds3231mDateTime_t *time, uint8_t online, uint8_t valid);
+
+/** @brief 原子发布ADC测量，有效液温同步到实时温度；1成功、0参数或取锁失败。 */
+uint8_t App_StatePublishAdc(const AppAdcMeasurements_t *measurements);
 
 #endif /* APP_STATE_H */

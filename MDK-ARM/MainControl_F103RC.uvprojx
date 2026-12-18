@@ -727,6 +727,36 @@
               <FileType>5</FileType>
               <FilePath>./User/App/app_ui.h</FilePath>
             </File>
+            <File>
+              <FileName>app_preferences.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>./User/App/app_preferences.c</FilePath>
+            </File>
+            <File>
+              <FileName>app_preferences.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>./User/App/app_preferences.h</FilePath>
+            </File>
+            <File>
+              <FileName>app_rtc.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>./User/App/app_rtc.c</FilePath>
+            </File>
+            <File>
+              <FileName>app_rtc.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>./User/App/app_rtc.h</FilePath>
+            </File>
+            <File>
+              <FileName>app_adc.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>./User/App/app_adc.c</FilePath>
+            </File>
+            <File>
+              <FileName>app_adc.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>./User/App/app_adc.h</FilePath>
+            </File>
           </Files>
         </Group>
         <Group>
@@ -772,6 +802,16 @@
               <FileType>5</FileType>
               <FilePath>./User/Int/bsp_oled.h</FilePath>
             </File>
+            <File>
+              <FileName>bsp_i2c2.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>./User/Int/bsp_i2c2.c</FilePath>
+            </File>
+            <File>
+              <FileName>bsp_i2c2.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>./User/Int/bsp_i2c2.h</FilePath>
+            </File>
           </Files>
         </Group>
         <Group>
@@ -791,6 +831,26 @@
               <FileName>driver_ssd1315_font.h</FileName>
               <FileType>5</FileType>
               <FilePath>./User/Utils/driver_ssd1315_font.h</FilePath>
+            </File>
+            <File>
+              <FileName>drv_m24c02.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>./User/Utils/drv_m24c02.c</FilePath>
+            </File>
+            <File>
+              <FileName>drv_m24c02.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>./User/Utils/drv_m24c02.h</FilePath>
+            </File>
+            <File>
+              <FileName>drv_ds3231m.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>./User/Utils/drv_ds3231m.c</FilePath>
+            </File>
+            <File>
+              <FileName>drv_ds3231m.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>./User/Utils/drv_ds3231m.h</FilePath>
             </File>
           </Files>
         </Group>
